@@ -19,7 +19,7 @@ classdef Propulsion
         %% Physical constants
         G0       = 9.80665;          % Standard gravity [m/s^2]
         E_CHARGE = 1.602176634e-19;  % Elementary charge [C]
-        M_XE     = 2.180174e-25;     % Xenon atom mass [kg]  (131.293 u)
+        M_XE     = 2.1801716e-25;    % Xenon atom mass [kg]  (131.293 u, CODATA 2022)
     end
 
     methods (Static)
@@ -36,6 +36,15 @@ classdef Propulsion
         %   F = 2 * eta_a * P_d / v_e                 [thrust, N]
         %
         %   m_dot = F / v_e                            [mass flow rate, kg/s]
+        %
+        % Model assumption:
+        %   The exhaust-velocity relation follows from the anode-efficiency
+        %   definition eta_a = F^2 / (2 * m_dot * P_d) with P_d = I_d * V_d
+        %   when the propellant flow equals the discharge current in mass
+        %   units, m_dot = I_d * m_Xe / e. The returned mass flow therefore
+        %   always equals P_d * m_Xe / (e * V_d). Real thrusters depart
+        %   from this idealization, so treat the result as a first-order
+        %   operating point rather than a thruster-specific prediction.
         %
         % Inputs:
         %   discharge_voltage  - anode discharge voltage [V],  positive scalar

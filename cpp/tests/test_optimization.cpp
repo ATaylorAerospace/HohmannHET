@@ -129,10 +129,14 @@ TEST_F(OptimizeIspTest, PropMassConsistencyWithTsiolkovsky) {
     EXPECT_NEAR(result.propellant_mass, mp_check, TOL);
 }
 
-TEST_F(OptimizeIspTest, BurnTimeConsistencyWithFormula) {
-    const double ve      = result.optimal_isp * constants::G0;
-    const double tb_check = M0 * DV * ve / (2.0 * ETA * P);
-    EXPECT_NEAR(result.burn_time, tb_check, TOL);
+TEST_F(OptimizeIspTest, BurnTimeConsistencyWithPropulsion) {
+    // Reported burn time equals propulsion burn_time() at the optimum
+    const auto   r      = optimize_isp(M0, DV, P, ETA, 500.0, 5000.0, 0.1);
+    const double ve     = r.optimal_isp * constants::G0;
+    const double thrust = 2.0 * ETA * P / ve;
+    const double mdot   = thrust / ve;
+    const double tb_check = burn_time(thrust, mdot, DV, M0);
+    EXPECT_NEAR(r.burn_time, tb_check, TOL);
 }
 
 
@@ -228,7 +232,7 @@ TEST(MinPropellantTransferTest, LambdaWeightForwarding) {
 // ---------------------------------------------------------------------------
 TEST(OptimizationGolden, InteriorOptimumValues) {
     const auto r = optimize_isp(M0, DV, P, ETA, 500.0, 5000.0, 0.1);
-    EXPECT_NEAR(r.optimal_isp,     1187.9261754441786, 1e-4);
-    EXPECT_NEAR(r.propellant_mass, 281.5845876650631,  1e-4);
-    EXPECT_NEAR(r.objective_value, 0.5191698227538988, 1e-6);
+    EXPECT_NEAR(r.optimal_isp,     961.9927680356445, 1e-4);
+    EXPECT_NEAR(r.propellant_mass, 335.2718729407377,  1e-4);
+    EXPECT_NEAR(r.objective_value, 0.5633262134268895, 1e-6);
 }

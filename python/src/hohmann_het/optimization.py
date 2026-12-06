@@ -144,10 +144,16 @@ def optimize_isp(
     .. math::
         m_p = m_0 \left(1 - e^{-\Delta v / (g_0 I_{sp})}\right)
 
-    **Power-limited burn time:**
+    **Power-limited burn time** (constant thrust, propellant mass divided by
+    the mass flow :math:`\dot{m} = 2 \eta_a P_d / v_e^2`; identical to
+    :func:`~hohmann_het.propulsion.burn_time`):
 
     .. math::
-        T_b = \frac{m_0 \,\Delta v \, v_e}{2 \eta_a P_d}, \quad v_e = g_0 I_{sp}
+        T_b = \frac{m_p \, v_e^2}{2 \eta_a P_d}
+            = \frac{m_0 \left(1 - e^{-\Delta v / v_e}\right) v_e^2}{2 \eta_a P_d},
+        \quad v_e = g_0 I_{sp}
+
+    :math:`T_{\rm ref}` is :math:`T_b` evaluated at :math:`I_{sp,\min}`.
 
     Minimized via :func:`golden_section_minimize` over
     :math:`I_{sp} \in [I_{sp,\min},\ I_{sp,\max}]`.
@@ -206,18 +212,18 @@ def optimize_isp(
 
     # Normalisation reference: burn time at minimum Isp
     ve_ref = isp_lo * g0
-    T_ref  = m0 * dv_ms * ve_ref / (2.0 * eta_a * P)
+    T_ref  = m0 * (1.0 - math.exp(-dv_ms / ve_ref)) * ve_ref * ve_ref / (2.0 * eta_a * P)
 
     def objective(isp_s: float) -> float:
         ve      = isp_s * g0
         mp_frac = 1.0 - math.exp(-dv_ms / ve)
-        t_burn  = m0 * dv_ms * ve / (2.0 * eta_a * P)
+        t_burn  = m0 * mp_frac * ve * ve / (2.0 * eta_a * P)
         return mp_frac + lam * (t_burn / T_ref)
 
     isp_opt = golden_section_minimize(objective, isp_lo, isp_hi)
     ve_opt  = isp_opt * g0
     mp_opt  = m0 * (1.0 - math.exp(-dv_ms / ve_opt))
-    tb_opt  = m0 * dv_ms * ve_opt / (2.0 * eta_a * P)
+    tb_opt  = mp_opt * ve_opt * ve_opt / (2.0 * eta_a * P)
     J_opt   = objective(isp_opt)
 
     return OptimizationResult(

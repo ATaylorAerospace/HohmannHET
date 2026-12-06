@@ -55,6 +55,8 @@ TEST(PropulsionConstants, EChargeOrder) {
 TEST(PropulsionConstants, MXeOrder) {
     EXPECT_GT(M_XE, 2.17e-25);
     EXPECT_LT(M_XE, 2.19e-25);
+    // 131.293 u with 1 u = 1.66053906892e-27 kg (CODATA 2022)
+    EXPECT_NEAR(M_XE / (131.293 * 1.66053906892e-27), 1.0, 1e-7);
 }
 
 
@@ -246,16 +248,16 @@ TEST(BurnTimeTest, NonFiniteThrows) {
 // HET operating point: V_d=300 V, P_d=1350 W, eta_a=0.50.
 TEST(PropulsionGolden, ExhaustVelocity) {
     const auto s = compute_het_state(300.0, 1350.0, 0.50);
-    EXPECT_NEAR(s.exhaust_velocity, 14848.078200420248, 1e-6);
+    EXPECT_NEAR(s.exhaust_velocity, 14848.086373028744, 1e-6);
 }
 
 TEST(PropulsionGolden, Isp) {
     const auto s = compute_het_state(300.0, 1350.0, 0.50);
-    EXPECT_NEAR(s.isp, 1514.0826072532668, 1e-6);
+    EXPECT_NEAR(s.isp, 1514.0834406274053, 1e-6);
 }
 
 TEST(PropulsionGolden, PropellantMass) {
-    // m0=1000 kg, dv=3852.6 m/s, Isp=1514.0826072532668 s
-    const double mp = propellant_mass(1000.0, 3852.6, 1514.0826072532668);
-    EXPECT_NEAR(mp, 228.53804563565538, 1e-6);
+    // m0=1000 kg, dv=3852.6 m/s, Isp=1514.0834406274053 s
+    const double mp = propellant_mass(1000.0, 3852.6, 1514.0834406274053);
+    EXPECT_NEAR(mp, 228.53793545929346, 1e-6);
 }

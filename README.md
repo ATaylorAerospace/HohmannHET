@@ -30,14 +30,14 @@ The library delivers identical numerical results across **Python**, **C++20**, a
 ### 🔧 **Three Physics Modules**
 - **dynamics**: Keplerian Hohmann logic, impulsive maneuvers, circular velocity, orbital period
 - **propulsion**: High-fidelity HET models: anode efficiency, beam voltage, exhaust velocity, Tsiolkovsky mass budget
-- **optimization**: Golden-section solver for minimum-propellant / minimum-TOF mission design
+- **optimization**: Golden-section solver for the propellant-mass / burn-time trade-off over specific impulse
 
 ### 🧮 **Mathematical Transparency**
 - Every physics equation documented in LaTeX (Python docstrings / C++ Doxygen / MATLAB help blocks)
 - References: Vallado "Fundamentals of Astrodynamics and Applications," Curtis "Orbital Mechanics for Engineering Students," Goebel & Katz "Fundamentals of Electric Propulsion"
 
 ### 🧪 **Comprehensive Testing & CI**
-- **Python:** `pytest` suite (124 tests) with `astropy.units` quantity checks and PEP 561 inline type support (`py.typed`)
+- **Python:** `pytest` suite (126 tests) with `astropy.units` quantity checks and PEP 561 inline type support (`py.typed`)
 - **MATLAB:** `matlab.unittest` class-based tests with `arguments` validation
 - **C++:** GoogleTest (gtest/gmock) with parameterized scenarios
 - All suites validate against LEO-to-GEO benchmark values (Vallado Table 6-1)
@@ -112,7 +112,8 @@ HohmannHET/
 | Earth's Gravitational Parameter (mu) | 398,600.4418 | km^3/s^2 |
 | Earth's Equatorial Radius | 6,378.137 | km |
 | Standard Gravity (g0) | 9.80665 | m/s^2 |
-| Xenon Atom Mass | 2.180174e-25 | kg |
+| Elementary Charge | 1.602176634e-19 | C |
+| Xenon Atom Mass (131.293 u, CODATA 2022 atomic mass constant) | 2.1801716e-25 | kg |
 | Cross-language Precision | 1e-6 | - |
 
 ### **Units Convention**
@@ -283,8 +284,18 @@ The exact golden literals pinned verbatim in all three test suites (`AbsTol 1e-6
 | Arrival burn (dv2) | 1.4564866995935786 | km/s |
 | Total delta-V | 3.8539592164088203 | km/s |
 | Transfer time | 19048.562509797113 | s |
-| HET exhaust velocity (300 V, eta 0.50) | 14848.078200420248 | m/s |
-| HET specific impulse (300 V, eta 0.50) | 1514.0826072532668 | s |
+| HET exhaust velocity (300 V, eta 0.50) | 14848.086373028744 | m/s |
+| HET specific impulse (300 V, eta 0.50) | 1514.0834406274053 | s |
+
+---
+
+## ⚠️ Model Assumptions and Limits
+
+- **Impulsive delta-V.** `dynamics` returns the two-impulse Hohmann delta-V, which assumes each burn is short compared with the orbital period. A Hall thruster on a typical spacecraft burns for months, so the real trajectory is a continuous spiral. For a coplanar circle-to-circle spiral the delta-V is approximately the difference of the circular speeds (Edelbaum): about 4.59 km/s for 400 km to GEO, versus 3.85 km/s impulsive (about 19% more). Propellant and burn-time results built on the Hohmann delta-V are therefore a lower bound for an actual HET transfer. Pass your own delta-V to `optimize_isp` to size a spiral transfer.
+- **Transfer time.** The 5.29 h figure is the coast time on the impulsive transfer ellipse. The duration of a low-thrust transfer is the burn time returned by `optimize_isp` and `burn_time`.
+- **Burn time.** Burn time is propellant mass divided by mass flow at constant thrust and constant power, `T_b = m_p * v_e^2 / (2 * eta_a * P_d)`. `optimize_isp` and `burn_time` use the same expression.
+- **Idealized thruster.** `compute_het_state` is a single-equation model. It assumes the propellant flow equals the discharge current in mass units (`m_dot = I_d * m_Xe / e`), with singly charged xenon and all losses lumped into the anode efficiency. Use it as a first-order operating point, not as a prediction for a specific thruster.
+- **Default weighting.** With the default `lambda_weight = 1e-4` the propellant term dominates and the optimum sits at `isp_max`. For the LEO-to-GEO example an interior optimum appears at a `lambda_weight` of roughly `1e-2` and above.
 
 ---
 

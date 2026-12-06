@@ -25,8 +25,8 @@ G0: u.Quantity = 9.80665 * u.m / u.s**2
 #: Elementary charge [C]
 E_CHARGE: float = 1.602176634e-19
 
-#: Xenon atom mass [kg]  (131.293 u, 1 u = 1.66053906660e-27 kg)
-M_XE: float = 2.180174e-25
+#: Xenon atom mass [kg]  (131.293 u, 1 u = 1.66053906892e-27 kg, CODATA 2022)
+M_XE: float = 2.1801716e-25
 
 
 # ---------------------------------------------------------------------------
@@ -89,6 +89,15 @@ def compute_het_state(
 
     .. math::
         \dot{m} = \frac{F}{v_e}
+
+    **Model assumption.** The exhaust-velocity relation follows from the
+    anode-efficiency definition :math:`\eta_a = F^2 / (2 \dot{m} P_d)` with
+    :math:`P_d = I_d V_d` when the propellant flow equals the discharge
+    current in mass units, :math:`\dot{m} = I_d \, m_{\rm Xe} / e`. The
+    returned mass flow therefore always equals
+    :math:`P_d \, m_{\rm Xe} / (e V_d)`. Real thrusters depart from this
+    idealization, so treat the result as a first-order operating point
+    rather than a thruster-specific prediction.
 
     Parameters
     ----------

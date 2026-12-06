@@ -5,7 +5,7 @@ Modules
 -------
 dynamics     : Keplerian Hohmann mechanics, impulsive maneuvers, TOF.
 propulsion   : High-fidelity Hall Effect Thruster (HET) models.
-optimization : Solvers for minimum-propellant / minimum-TOF missions.
+optimization : Solvers for the propellant-mass / burn-time trade-off.
 """
 from .dynamics import (
     MU,

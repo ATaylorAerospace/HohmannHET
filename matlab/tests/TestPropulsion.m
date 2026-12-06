@@ -15,7 +15,7 @@ classdef TestPropulsion < matlab.unittest.TestCase
         TOL      = 1e-6;
         G0       = 9.80665;
         E_CHARGE = 1.602176634e-19;
-        M_XE     = 2.180174e-25;
+        M_XE     = 2.1801716e-25;
 
         % SPT-100 reference operating point
         V_D = 300.0;    % V
@@ -199,18 +199,18 @@ classdef TestPropulsion < matlab.unittest.TestCase
 
         function testGoldenExhaustVelocity(tc)
             s = hohmann_het.Propulsion.compute_het_state(300.0, 1350.0, 0.50);
-            tc.verifyEqual(s.exhaust_velocity, 14848.078200420248, 'AbsTol', 1e-6);
+            tc.verifyEqual(s.exhaust_velocity, 14848.086373028744, 'AbsTol', 1e-6);
         end
 
         function testGoldenIsp(tc)
             s = hohmann_het.Propulsion.compute_het_state(300.0, 1350.0, 0.50);
-            tc.verifyEqual(s.isp, 1514.0826072532668, 'AbsTol', 1e-6);
+            tc.verifyEqual(s.isp, 1514.0834406274053, 'AbsTol', 1e-6);
         end
 
         function testGoldenPropellantMass(tc)
-            % m0=1000 kg, dv=3852.6 m/s, Isp=1514.0826072532668 s
-            mp = hohmann_het.Propulsion.propellant_mass(1000.0, 3852.6, 1514.0826072532668);
-            tc.verifyEqual(mp, 228.53804563565538, 'AbsTol', 1e-6);
+            % m0=1000 kg, dv=3852.6 m/s, Isp=1514.0834406274053 s
+            mp = hohmann_het.Propulsion.propellant_mass(1000.0, 3852.6, 1514.0834406274053);
+            tc.verifyEqual(mp, 228.53793545929346, 'AbsTol', 1e-6);
         end
 
     end

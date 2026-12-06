@@ -40,6 +40,10 @@ class TestConstants:
     def test_m_xe_order(self):
         assert 2.17e-25 < M_XE < 2.19e-25
 
+    def test_m_xe_matches_codata(self):
+        # 131.293 u with 1 u = 1.66053906892e-27 kg (CODATA 2022)
+        assert abs(M_XE / (131.293 * 1.66053906892e-27) - 1.0) < 1e-7
+
 
 class TestComputeHETState:
     def test_isp_units(self):
@@ -204,8 +208,8 @@ class TestGoldenReferenceValues:
     """
 
     # HET operating point: V_d=300 V, P_d=1350 W, eta_a=0.50
-    GOLDEN_VE = 14848.078200420248    # m/s
-    GOLDEN_ISP = 1514.0826072532668   # s
+    GOLDEN_VE = 14848.086373028744    # m/s
+    GOLDEN_ISP = 1514.0834406274053   # s
 
     def test_golden_exhaust_velocity(self):
         s = compute_het_state(300.0, 1350.0, 0.50)
@@ -218,7 +222,7 @@ class TestGoldenReferenceValues:
     def test_golden_propellant_mass(self):
         # m0=1000 kg, dv=3852.6 m/s, Isp=GOLDEN_ISP -> known propellant mass
         mp = propellant_mass(1000.0, 3852.6, self.GOLDEN_ISP)
-        assert abs(mp.value - 228.53804563565538) < 1e-6
+        assert abs(mp.value - 228.53793545929346) < 1e-6
 
 
 class TestBurnTime:

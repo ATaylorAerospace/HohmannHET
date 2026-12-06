@@ -13,7 +13,7 @@ ports to within a floating point tolerance of `1e-6`.
 
 - **dynamics**: Keplerian Hohmann transfer, circular velocity, orbital period
 - **propulsion**: HET operating point, Tsiolkovsky propellant budget, burn time
-- **optimization**: Golden-section solver for minimum-propellant / minimum-TOF design
+- **optimization**: Golden-section solver for the propellant-mass / burn-time trade-off
 
 ## 🚀 Install
 
