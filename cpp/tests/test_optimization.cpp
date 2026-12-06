@@ -236,3 +236,23 @@ TEST(OptimizationGolden, InteriorOptimumValues) {
     EXPECT_NEAR(r.propellant_mass, 335.2718729407377,  1e-4);
     EXPECT_NEAR(r.objective_value, 0.5633262134268895, 1e-6);
 }
+
+
+// End-to-end low-thrust case shared verbatim across all three suites:
+// 400 km to 85000 km spiral, 3000 kg, 600 V, 12.5 kW, eta 0.62,
+// Isp search 1000 to 5000 s, lambda_weight 0.12.
+TEST(SpiralMissionGolden, EndToEnd) {
+    const double dv_ms = spiral_delta_v(400.0, 85000.0) * 1000.0;
+    const auto   s     = compute_het_state(600.0, 12500.0, 0.62);
+    EXPECT_NEAR(s.isp,    2384.3809866822166, 1e-6);
+    EXPECT_NEAR(s.thrust, 0.6628806968952908, 1e-9);
+
+    EXPECT_NEAR(propellant_mass(3000.0, dv_ms, s.isp), 636.8972582234567, 1e-6);
+    EXPECT_NEAR(burn_time(s.thrust, s.mass_flow, dv_ms, 3000.0) / 86400.0,
+                260.0258890386544, 1e-6);
+
+    const auto r = optimize_isp(3000.0, dv_ms, 12500.0, 0.62, 1000.0, 5000.0, 0.12);
+    EXPECT_NEAR(r.optimal_isp,     1607.2344586226518, 1e-4);
+    EXPECT_NEAR(r.propellant_mass, 894.427604413559,   1e-4);
+    EXPECT_NEAR(r.objective_value, 0.5111351932182928, 1e-6);
+}

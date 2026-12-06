@@ -14,6 +14,7 @@ from .dynamics import (
     circular_velocity,
     compute_hohmann,
     orbital_period,
+    spiral_delta_v,
 )
 from .optimization import (
     OptimizationResult,
@@ -28,6 +29,7 @@ from .propulsion import (
     HETState,
     burn_time,
     compute_het_state,
+    discharge_voltage_for_isp,
     propellant_mass,
 )
 
@@ -46,9 +48,11 @@ __all__ = [
     "circular_velocity",
     "compute_het_state",
     "compute_hohmann",
+    "discharge_voltage_for_isp",
     "golden_section_minimize",
     "min_propellant_transfer",
     "optimize_isp",
     "orbital_period",
     "propellant_mass",
+    "spiral_delta_v",
 ]

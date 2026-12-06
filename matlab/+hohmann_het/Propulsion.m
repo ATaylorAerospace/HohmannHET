@@ -83,6 +83,33 @@ classdef Propulsion
             state.discharge_power  = discharge_power;
         end
 
+        function vd = discharge_voltage_for_isp(isp, anode_efficiency)
+        % DISCHARGE_VOLTAGE_FOR_ISP  Discharge voltage for a target Isp.
+        %
+        % Inverse of the exhaust-velocity relation in compute_het_state:
+        %
+        %   V_d = m_Xe * (g_0 * I_sp)^2 / (2 * eta_a * e)
+        %
+        % Inputs:
+        %   isp              - target specific impulse [s], positive scalar
+        %   anode_efficiency - anode efficiency eta_a in (0,1), scalar
+        %
+        % Output:
+        %   vd - discharge voltage [V]
+
+            arguments
+                isp              (1,1) double {mustBePositive, mustBeFinite}
+                anode_efficiency (1,1) double {mustBeInRange(anode_efficiency, 0, 1, "exclusive")}
+            end
+
+            G0       = hohmann_het.Propulsion.G0;
+            E_CHARGE = hohmann_het.Propulsion.E_CHARGE;
+            M_XE     = hohmann_het.Propulsion.M_XE;
+
+            ve = isp * G0;                      % m/s
+            vd = M_XE * ve * ve / (2.0 * anode_efficiency * E_CHARGE);
+        end
+
         function mp = propellant_mass(m_initial, delta_v_m_s, isp)
         % PROPELLANT_MASS  Tsiolkovsky rocket equation.
         %

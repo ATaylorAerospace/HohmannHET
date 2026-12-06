@@ -261,3 +261,22 @@ TEST(PropulsionGolden, PropellantMass) {
     const double mp = propellant_mass(1000.0, 3852.6, 1514.0834406274053);
     EXPECT_NEAR(mp, 228.53793545929346, 1e-6);
 }
+
+
+// ---------------------------------------------------------------------------
+// discharge_voltage_for_isp
+// ---------------------------------------------------------------------------
+TEST(DischargeVoltageForIsp, RoundTripWithHetState) {
+    const auto s = compute_het_state(300.0, 1350.0, 0.50);
+    EXPECT_NEAR(discharge_voltage_for_isp(s.isp, 0.50), 300.0, 1e-9);
+}
+
+TEST(DischargeVoltageForIsp, GoldenVoltage) {
+    EXPECT_NEAR(discharge_voltage_for_isp(1607.2344586226518, 0.62), 272.62044366167305, 1e-6);
+}
+
+TEST(DischargeVoltageForIsp, InvalidInputs) {
+    EXPECT_THROW(static_cast<void>(discharge_voltage_for_isp(0.0, 0.5)), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(discharge_voltage_for_isp(1500.0, 1.0)), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(discharge_voltage_for_isp(std::nan(""), 0.5)), std::invalid_argument);
+}

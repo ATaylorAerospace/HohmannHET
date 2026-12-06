@@ -183,6 +183,27 @@ classdef TestOptimization < matlab.unittest.TestCase
             tc.verifyEqual(r.objective_value, 0.5633262134268895, 'AbsTol', 1e-6);
         end
 
+        function testGoldenSpiralMission(tc)
+        % End-to-end low-thrust case shared verbatim across all three suites:
+        % 400 km to 85000 km spiral, 3000 kg, 600 V, 12.5 kW, eta 0.62,
+        % Isp search 1000 to 5000 s, lambda_weight 0.12.
+            dv_ms = hohmann_het.Dynamics.spiral_delta_v(400.0, 85000.0) * 1000.0;
+            s = hohmann_het.Propulsion.compute_het_state(600.0, 12500.0, 0.62);
+            tc.verifyEqual(s.isp,    2384.3809866822166, 'AbsTol', 1e-6);
+            tc.verifyEqual(s.thrust, 0.6628806968952908, 'AbsTol', 1e-9);
+
+            mp = hohmann_het.Propulsion.propellant_mass(3000.0, dv_ms, s.isp);
+            tb = hohmann_het.Propulsion.burn_time(s.thrust, s.mass_flow, dv_ms, 3000.0);
+            tc.verifyEqual(mp, 636.8972582234567, 'AbsTol', 1e-6);
+            tc.verifyEqual(tb / 86400.0, 260.0258890386544, 'AbsTol', 1e-6);
+
+            r = hohmann_het.Optimization.optimize_isp( ...
+                3000.0, dv_ms, 12500.0, 0.62, 1000.0, 5000.0, 0.12);
+            tc.verifyEqual(r.optimal_isp,     1607.2344586226518, 'AbsTol', 1e-4);
+            tc.verifyEqual(r.propellant_mass, 894.427604413559,   'AbsTol', 1e-4);
+            tc.verifyEqual(r.objective_value, 0.5111351932182928, 'AbsTol', 1e-6);
+        end
+
     end
 
 end

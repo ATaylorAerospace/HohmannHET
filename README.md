@@ -28,8 +28,8 @@ The library delivers identical numerical results across **Python**, **C++20**, a
 - Parity enforced by golden reference tests: identical hardcoded numeric literals pinned verbatim in all three test suites
 
 ### 🔧 **Three Physics Modules**
-- **dynamics**: Keplerian Hohmann logic, impulsive maneuvers, circular velocity, orbital period
-- **propulsion**: High-fidelity HET models: anode efficiency, beam voltage, exhaust velocity, Tsiolkovsky mass budget
+- **dynamics**: Keplerian Hohmann logic, impulsive maneuvers with optional apogee plane change, low-thrust spiral delta-V (Edelbaum), circular velocity, orbital period
+- **propulsion**: High-fidelity HET models: anode efficiency, beam voltage, exhaust velocity, voltage for a target Isp, Tsiolkovsky mass budget
 - **optimization**: Golden-section solver for the propellant-mass / burn-time trade-off over specific impulse
 
 ### 🧮 **Mathematical Transparency**
@@ -37,7 +37,7 @@ The library delivers identical numerical results across **Python**, **C++20**, a
 - References: Vallado "Fundamentals of Astrodynamics and Applications," Curtis "Orbital Mechanics for Engineering Students," Goebel & Katz "Fundamentals of Electric Propulsion"
 
 ### 🧪 **Comprehensive Testing & CI**
-- **Python:** `pytest` suite (126 tests) with `astropy.units` quantity checks and PEP 561 inline type support (`py.typed`)
+- **Python:** `pytest` suite (143 tests) with `astropy.units` quantity checks and PEP 561 inline type support (`py.typed`)
 - **MATLAB:** `matlab.unittest` class-based tests with `arguments` validation
 - **C++:** GoogleTest (gtest/gmock) with parameterized scenarios
 - All suites validate against LEO-to-GEO benchmark values (Vallado Table 6-1)
@@ -124,6 +124,7 @@ The three implementations share one unit convention so identical calls give iden
 | Altitudes, radii, semi-major axis | km |
 | Orbit / transfer velocities (delta-V from `dynamics`) | km/s |
 | delta-V arguments to `propulsion` and `optimization` (`propellant_mass`, `burn_time`, `optimize_isp`) | m/s |
+| Plane change | degrees |
 | Specific impulse | s |
 | Thrust | N |
 | Mass, mass flow | kg, kg/s |
@@ -135,6 +136,8 @@ In Python, any `astropy.units.Quantity` is accepted and auto-converted; a plain 
 - ✅ Reverse transfers (GEO to LEO)
 - ✅ Custom altitude transfers
 - ✅ Same-altitude validation (zero delta-V)
+- ✅ Plane change combined with the apogee burn (two-burn transfers)
+- ✅ Continuous low-thrust spiral delta-V with optional plane change (Edelbaum)
 - ✅ Extreme altitude differences (up to 100,000 km)
 - ✅ HET propellant budget via Tsiolkovsky rocket equation
 - ✅ Isp optimization: minimum-propellant / minimum-burn-time trade-off
@@ -179,6 +182,17 @@ print(f"Thrust    : {het.thrust:.4f}")
 result = optimize_isp(1000.0 * u.kg, transfer.total_dv, 5000.0 * u.W, 0.55)
 print(f"Optimal Isp : {result.optimal_isp:.1f}")
 print(f"Propellant  : {result.propellant_mass:.2f}")
+
+# Low-thrust spiral delta-V (Edelbaum), with and without a plane change
+from hohmann_het import spiral_delta_v, discharge_voltage_for_isp
+print(f"Spiral dv        : {spiral_delta_v(400.0, 35786.0):.4f}")
+print(f"Spiral dv, 28.5 deg : {spiral_delta_v(400.0, 35786.0, 28.5):.4f}")
+
+# Two-burn transfer with a 28.5 deg plane change at apogee
+print(f"Two-burn dv, 28.5 deg : {compute_hohmann(400.0, 35786.0, 28.5).total_dv:.4f}")
+
+# Discharge voltage needed for a target Isp
+print(f"Voltage for 2000 s : {discharge_voltage_for_isp(2000.0, 0.55):.1f}")
 ```
 
 ---
@@ -286,12 +300,17 @@ The exact golden literals pinned verbatim in all three test suites (`AbsTol 1e-6
 | Transfer time | 19048.562509797113 | s |
 | HET exhaust velocity (300 V, eta 0.50) | 14848.086373028744 | m/s |
 | HET specific impulse (300 V, eta 0.50) | 1514.0834406274053 | s |
+| Arrival burn with 28.5 deg apogee plane change | 1.824062866543534 | km/s |
+| Low-thrust spiral delta-V, coplanar | 4.593896886396704 | km/s |
+| Low-thrust spiral delta-V, 28.5 deg plane change | 5.897522252616661 | km/s |
 
 ---
 
 ## ⚠️ Model Assumptions and Limits
 
-- **Impulsive delta-V.** `dynamics` returns the two-impulse Hohmann delta-V, which assumes each burn is short compared with the orbital period. A Hall thruster on a typical spacecraft burns for months, so the real trajectory is a continuous spiral. For a coplanar circle-to-circle spiral the delta-V is approximately the difference of the circular speeds (Edelbaum): about 4.59 km/s for 400 km to GEO, versus 3.85 km/s impulsive (about 19% more). Propellant and burn-time results built on the Hohmann delta-V are therefore a lower bound for an actual HET transfer. Pass your own delta-V to `optimize_isp` to size a spiral transfer.
+- **Impulsive delta-V.** `dynamics` returns the two-impulse Hohmann delta-V, which assumes each burn is short compared with the orbital period. A Hall thruster on a typical spacecraft burns for months, so the real trajectory is a continuous spiral. For a coplanar circle-to-circle spiral the delta-V is approximately the difference of the circular speeds (Edelbaum): about 4.59 km/s for 400 km to GEO, versus 3.85 km/s impulsive (about 19% more). Propellant and burn-time results built on the Hohmann delta-V are therefore a lower bound for an actual HET transfer. Use `spiral_delta_v` and pass its result (converted to m/s) to `propellant_mass`, `burn_time`, or `optimize_isp` to size a spiral transfer; `min_propellant_transfer` uses the Hohmann delta-V.
+- **Spiral model.** `spiral_delta_v` is Edelbaum's analytical solution: circular orbits, many revolutions, constant acceleration, no eclipses or perturbations, plane change up to about 114.59 degrees.
+- **Plane change in two-burn transfers.** The whole plane change is combined with the burn at the higher orbit. Splitting it between the two burns can save a little more delta-V and is not modeled.
 - **Transfer time.** The 5.29 h figure is the coast time on the impulsive transfer ellipse. The duration of a low-thrust transfer is the burn time returned by `optimize_isp` and `burn_time`.
 - **Burn time.** Burn time is propellant mass divided by mass flow at constant thrust and constant power, `T_b = m_p * v_e^2 / (2 * eta_a * P_d)`. `optimize_isp` and `burn_time` use the same expression.
 - **Idealized thruster.** `compute_het_state` is a single-equation model. It assumes the propellant flow equals the discharge current in mass units (`m_dot = I_d * m_Xe / e`), with singly charged xenon and all losses lumped into the anode efficiency. Use it as a first-order operating point, not as a prediction for a specific thruster.
