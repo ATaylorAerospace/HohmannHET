@@ -259,6 +259,75 @@ classdef TestDynamics < matlab.unittest.TestCase
     end
 
     % -----------------------------------------------------------------------
+    % Plane change and low-thrust spiral (golden literals shared with the
+    % Python and C++ suites)
+    % -----------------------------------------------------------------------
+    methods (Test, TestTags = {'dynamics','golden'})
+
+        function testZeroPlaneChangeMatchesCoplanar(tc)
+            a = hohmann_het.Dynamics.compute_hohmann(400.0, 35786.0);
+            b = hohmann_het.Dynamics.compute_hohmann(400.0, 35786.0, 0.0);
+            tc.verifyEqual(a.dv_departure, b.dv_departure);
+            tc.verifyEqual(a.dv_arrival, b.dv_arrival);
+        end
+
+        function testGoldenHohmannPlaneChange(tc)
+            r = hohmann_het.Dynamics.compute_hohmann(400.0, 35786.0, 28.5);
+            tc.verifyEqual(r.dv_departure, 2.3974725168152418, 'AbsTol', 1e-6);
+            tc.verifyEqual(r.dv_arrival,   1.824062866543534,  'AbsTol', 1e-6);
+            tc.verifyEqual(r.total_dv,     4.221535383358775,  'AbsTol', 1e-6);
+        end
+
+        function testPlaneChangeAtHigherOrbitOnDescent(tc)
+            r = hohmann_het.Dynamics.compute_hohmann(35786.0, 400.0, 28.5);
+            tc.verifyEqual(r.dv_departure, -1.824062866543534,  'AbsTol', 1e-6);
+            tc.verifyEqual(r.dv_arrival,   -2.3974725168152418, 'AbsTol', 1e-6);
+        end
+
+        function testPurePlaneChangeSameAltitude(tc)
+            r  = hohmann_het.Dynamics.compute_hohmann(400.0, 400.0, 60.0);
+            vc = hohmann_het.Dynamics.circular_velocity(6378.137 + 400.0);
+            tc.verifyEqual(r.total_dv, 2.0 * vc * sin(30.0 * pi / 180.0), 'AbsTol', 1e-6);
+        end
+
+        function testHohmannInvalidPlaneChange(tc)
+            tc.verifyError( ...
+                @() hohmann_het.Dynamics.compute_hohmann(400.0, 35786.0, -1.0), ...
+                'MATLAB:validators:mustBeInRange');
+            tc.verifyError( ...
+                @() hohmann_het.Dynamics.compute_hohmann(400.0, 35786.0, 181.0), ...
+                'MATLAB:validators:mustBeInRange');
+        end
+
+        function testGoldenSpiralCoplanar(tc)
+            tc.verifyEqual(hohmann_het.Dynamics.spiral_delta_v(400.0, 35786.0), ...
+                4.593896886396704, 'AbsTol', 1e-6);
+            tc.verifyEqual(hohmann_het.Dynamics.spiral_delta_v(400.0, 85000.0), ...
+                5.579994414916758, 'AbsTol', 1e-6);
+        end
+
+        function testGoldenSpiralPlaneChange(tc)
+            tc.verifyEqual(hohmann_het.Dynamics.spiral_delta_v(400.0, 35786.0, 28.5), ...
+                5.897522252616661, 'AbsTol', 1e-6);
+            tc.verifyEqual(hohmann_het.Dynamics.spiral_delta_v(35786.0, 400.0, 28.5), ...
+                5.897522252616661, 'AbsTol', 1e-6);
+        end
+
+        function testSpiralExceedsHohmann(tc)
+            r = hohmann_het.Dynamics.compute_hohmann(400.0, 35786.0);
+            tc.verifyGreaterThan( ...
+                hohmann_het.Dynamics.spiral_delta_v(400.0, 35786.0), r.total_dv);
+        end
+
+        function testSpiralInvalidPlaneChange(tc)
+            tc.verifyError( ...
+                @() hohmann_het.Dynamics.spiral_delta_v(400.0, 35786.0, 120.0), ...
+                'MATLAB:validators:mustBeInRange');
+        end
+
+    end
+
+    % -----------------------------------------------------------------------
     % Private reference implementation
     % -----------------------------------------------------------------------
     methods (Static, Access = private)

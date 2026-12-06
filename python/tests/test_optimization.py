@@ -205,3 +205,30 @@ class TestOptimizationGolden:
     def test_golden_interior_objective(self):
         r = optimize_isp(1000.0, 3852.6, 5000.0, 0.55, 500.0, 5000.0, 0.1)
         assert abs(r.objective_value - 0.5633262134268895) < 1e-6
+
+
+class TestSpiralMissionGolden:
+    """End-to-end low-thrust case shared verbatim across all three suites:
+    400 km to 85000 km spiral, 3000 kg, 600 V, 12.5 kW, eta 0.62,
+    Isp search 1000 to 5000 s, lambda_weight 0.12.
+    """
+
+    def test_golden_spiral_mission(self):
+        from hohmann_het import (
+            burn_time, compute_het_state, propellant_mass, spiral_delta_v,
+        )
+
+        dv_ms = spiral_delta_v(400.0, 85000.0).value * 1000.0
+        s = compute_het_state(600.0, 12500.0, 0.62)
+        assert abs(s.isp.value - 2384.3809866822166) < 1e-6
+        assert abs(s.thrust.value - 0.6628806968952908) < 1e-9
+
+        mp = propellant_mass(3000.0, dv_ms, s.isp)
+        tb = burn_time(s.thrust, s.mass_flow, dv_ms, 3000.0)
+        assert abs(mp.value - 636.8972582234567) < 1e-6
+        assert abs(tb.value / 86400.0 - 260.0258890386544) < 1e-6
+
+        r = optimize_isp(3000.0, dv_ms, 12500.0, 0.62, 1000.0, 5000.0, 0.12)
+        assert abs(r.optimal_isp.value - 1607.2344586226518) < 1e-4
+        assert abs(r.propellant_mass.value - 894.427604413559) < 1e-4
+        assert abs(r.objective_value - 0.5111351932182928) < 1e-6

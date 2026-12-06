@@ -325,3 +325,60 @@ TEST(DynamicsGolden, ATransfer) {
     const auto t = compute_hohmann(400.0, 35786.0);
     EXPECT_NEAR(t.a_transfer, 24471.137, 1e-6);
 }
+
+
+// ---------------------------------------------------------------------------
+// Plane change and low-thrust spiral (golden literals shared with Python
+// and MATLAB suites)
+// ---------------------------------------------------------------------------
+TEST(PlaneChangeAndSpiral, ZeroPlaneChangeMatchesCoplanar) {
+    const auto a = compute_hohmann(400.0, 35786.0);
+    const auto b = compute_hohmann(400.0, 35786.0, 0.0);
+    EXPECT_EQ(a.dv_departure, b.dv_departure);
+    EXPECT_EQ(a.dv_arrival, b.dv_arrival);
+}
+
+TEST(PlaneChangeAndSpiral, GoldenHohmannPlaneChange) {
+    const auto r = compute_hohmann(400.0, 35786.0, 28.5);
+    EXPECT_NEAR(r.dv_departure, 2.3974725168152418, 1e-6);
+    EXPECT_NEAR(r.dv_arrival,   1.824062866543534,  1e-6);
+    EXPECT_NEAR(r.total_dv(),   4.221535383358775,  1e-6);
+}
+
+TEST(PlaneChangeAndSpiral, PlaneChangeAtHigherOrbitOnDescent) {
+    const auto r = compute_hohmann(35786.0, 400.0, 28.5);
+    EXPECT_NEAR(r.dv_departure, -1.824062866543534,  1e-6);
+    EXPECT_NEAR(r.dv_arrival,   -2.3974725168152418, 1e-6);
+}
+
+TEST(PlaneChangeAndSpiral, PurePlaneChangeSameAltitude) {
+    const auto r = compute_hohmann(400.0, 400.0, 60.0);
+    const double vc = circular_velocity(constants::R_EARTH + 400.0);
+    EXPECT_NEAR(r.total_dv(), 2.0 * vc * std::sin(30.0 * constants::PI / 180.0), 1e-6);
+}
+
+TEST(PlaneChangeAndSpiral, HohmannInvalidPlaneChange) {
+    EXPECT_THROW(static_cast<void>(compute_hohmann(400.0, 35786.0, -1.0)), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(compute_hohmann(400.0, 35786.0, 181.0)), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(compute_hohmann(400.0, 35786.0, std::nan(""))), std::invalid_argument);
+}
+
+TEST(PlaneChangeAndSpiral, GoldenSpiralCoplanar) {
+    EXPECT_NEAR(spiral_delta_v(400.0, 35786.0), 4.593896886396704, 1e-6);
+    EXPECT_NEAR(spiral_delta_v(400.0, 85000.0), 5.579994414916758, 1e-6);
+}
+
+TEST(PlaneChangeAndSpiral, GoldenSpiralPlaneChange) {
+    EXPECT_NEAR(spiral_delta_v(400.0, 35786.0, 28.5), 5.897522252616661, 1e-6);
+    EXPECT_NEAR(spiral_delta_v(35786.0, 400.0, 28.5), 5.897522252616661, 1e-6);
+}
+
+TEST(PlaneChangeAndSpiral, SpiralExceedsHohmann) {
+    EXPECT_GT(spiral_delta_v(400.0, 35786.0), compute_hohmann(400.0, 35786.0).total_dv());
+}
+
+TEST(PlaneChangeAndSpiral, SpiralInvalidInputs) {
+    EXPECT_THROW(static_cast<void>(spiral_delta_v(-400.0, 35786.0)), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(spiral_delta_v(400.0, 35786.0, 120.0)), std::invalid_argument);
+    EXPECT_THROW(static_cast<void>(spiral_delta_v(400.0, 35786.0, -1.0)), std::invalid_argument);
+}

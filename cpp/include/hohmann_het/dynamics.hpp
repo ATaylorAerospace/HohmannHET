@@ -96,17 +96,30 @@ struct HohmannTransfer {
  * Transfer time-of-flight (half-period of transfer ellipse):
  * @f[ T = \pi \sqrt{\frac{a_t^3}{\mu}} @f]
  *
+ * @par Optional plane change
+ * A plane change @f$\Delta i@f$ is combined entirely with the burn at the
+ * higher orbit (the apogee of the transfer ellipse), where the velocity is
+ * lowest. With @f$v_t@f$ and @f$v_c@f$ the transfer and circular speeds at
+ * that radius, the combined burn is
+ * @f[ \left|\Delta v\right| = \sqrt{v_t^2 + v_c^2 - 2 v_t v_c \cos\Delta i} @f]
+ * and it keeps the sign of the in-plane burn. The other burn is unchanged.
+ *
  * @param h1  Initial orbit altitude above Earth [km]. Must be positive.
  * @param h2  Final   orbit altitude above Earth [km]. Must be positive.
+ * @param plane_change_deg  Plane change [deg] in [0, 180]. Default 0.
  * @return    HohmannTransfer struct with all computed parameters.
- * @throws std::invalid_argument if either altitude is non-positive.
+ * @throws std::invalid_argument if either altitude is non-positive or the
+ *         plane change is out of range.
  */
-[[nodiscard]] inline HohmannTransfer compute_hohmann(double h1, double h2)
+[[nodiscard]] inline HohmannTransfer compute_hohmann(
+    double h1, double h2, double plane_change_deg = 0.0)
 {
     using namespace constants;
 
     if (!std::isfinite(h1) || !std::isfinite(h2) || h1 <= 0.0 || h2 <= 0.0)
         throw std::invalid_argument("Orbit altitudes must be finite and positive.");
+    if (!std::isfinite(plane_change_deg) || plane_change_deg < 0.0 || plane_change_deg > 180.0)
+        throw std::invalid_argument("Plane change must be finite and within [0, 180] degrees.");
 
     const double r1 = R_EARTH + h1;
     const double r2 = R_EARTH + h2;
@@ -119,11 +132,61 @@ struct HohmannTransfer {
     const double vt1 = std::sqrt(2.0 * MU / r1 - mu_over_a);
     const double vt2 = std::sqrt(2.0 * MU / r2 - mu_over_a);
 
-    const double dv1 = vt1 - vc1;
-    const double dv2 = vc2 - vt2;
+    double dv1 = vt1 - vc1;
+    double dv2 = vc2 - vt2;
+    if (plane_change_deg > 0.0) {
+        const double cos_di = std::cos(plane_change_deg * PI / 180.0);
+        if (r2 >= r1) {
+            const double mag = std::sqrt(vt2 * vt2 + vc2 * vc2 - 2.0 * vt2 * vc2 * cos_di);
+            dv2 = std::copysign(mag, dv2);
+        } else {
+            const double mag = std::sqrt(vt1 * vt1 + vc1 * vc1 - 2.0 * vt1 * vc1 * cos_di);
+            dv1 = std::copysign(mag, dv1);
+        }
+    }
     const double tof = PI * a * std::sqrt(a / MU);
 
     return HohmannTransfer{r1, r2, a, dv1, dv2, tof};
+}
+
+
+/**
+ * @brief Delta-V of a continuous low-thrust spiral between circular orbits.
+ *
+ * Edelbaum's analytical solution for a many-revolution, constant
+ * acceleration transfer between circular orbits with an optional plane
+ * change @f$\Delta i@f$ (radians in the formula):
+ * @f[ \Delta v = \sqrt{v_{c,1}^2 - 2 v_{c,1} v_{c,2}
+ *                 \cos\!\left(\frac{\pi}{2} \Delta i\right) + v_{c,2}^2} @f]
+ *
+ * For a coplanar transfer this reduces to
+ * @f$\Delta v = \left|v_{c,1} - v_{c,2}\right|@f$. The solution holds for
+ * @f$\Delta i \le 2@f$ rad (about 114.59 degrees).
+ *
+ * @param h1  Initial orbit altitude [km]. Must be positive.
+ * @param h2  Final   orbit altitude [km]. Must be positive.
+ * @param plane_change_deg  Plane change [deg] in [0, 360/pi]. Default 0.
+ * @return    Low-thrust spiral delta-V [km/s].
+ * @throws std::invalid_argument on invalid inputs.
+ */
+[[nodiscard]] inline double spiral_delta_v(
+    double h1, double h2, double plane_change_deg = 0.0)
+{
+    using namespace constants;
+
+    if (!std::isfinite(h1) || !std::isfinite(h2) || h1 <= 0.0 || h2 <= 0.0)
+        throw std::invalid_argument("Orbit altitudes must be finite and positive.");
+    if (!std::isfinite(plane_change_deg) || plane_change_deg < 0.0 ||
+        plane_change_deg > 360.0 / PI)
+        throw std::invalid_argument("Plane change must be finite and within [0, 360/pi] degrees.");
+
+    const double v1 = std::sqrt(MU / (R_EARTH + h1));
+    const double v2 = std::sqrt(MU / (R_EARTH + h2));
+    if (plane_change_deg > 0.0) {
+        const double cos_term = std::cos(0.5 * PI * (plane_change_deg * PI / 180.0));
+        return std::sqrt(v1 * v1 - 2.0 * v1 * v2 * cos_term + v2 * v2);
+    }
+    return std::abs(v1 - v2);
 }
 
 

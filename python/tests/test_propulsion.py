@@ -15,6 +15,7 @@ from hohmann_het.propulsion import (
     M_XE,
     burn_time,
     compute_het_state,
+    discharge_voltage_for_isp,
     propellant_mass,
 )
 
@@ -267,3 +268,25 @@ class TestBurnTime:
     def test_nan_input_raises(self):
         with pytest.raises(ValueError):
             burn_time(float("nan"), 1e-4, 3000.0, 1000.0)
+
+
+class TestDischargeVoltageForIsp:
+    def test_units(self):
+        assert discharge_voltage_for_isp(1500.0, 0.5).unit == u.V
+
+    def test_round_trip_with_het_state(self):
+        s = compute_het_state(300.0, 1350.0, 0.50)
+        assert abs(discharge_voltage_for_isp(s.isp, 0.50).value - 300.0) < 1e-9
+
+    def test_golden_voltage(self):
+        # Shared verbatim with the C++ and MATLAB suites
+        v = discharge_voltage_for_isp(1607.2344586226518, 0.62)
+        assert abs(v.value - 272.62044366167305) < 1e-6
+
+    def test_invalid_inputs(self):
+        with pytest.raises(ValueError):
+            discharge_voltage_for_isp(0.0, 0.5)
+        with pytest.raises(ValueError):
+            discharge_voltage_for_isp(1500.0, 1.0)
+        with pytest.raises(ValueError):
+            discharge_voltage_for_isp(float("nan"), 0.5)

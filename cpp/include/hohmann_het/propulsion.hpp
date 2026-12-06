@@ -111,6 +111,33 @@ struct HETState {
 
 
 /**
+ * @brief Discharge voltage that gives a target specific impulse.
+ *
+ * Inverse of the exhaust-velocity relation in compute_het_state():
+ * @f[ V_d = \frac{m_{\rm Xe} \left(g_0 I_{sp}\right)^2}{2 \eta_a e} @f]
+ *
+ * @param isp               Target specific impulse [s]. Must be positive.
+ * @param anode_efficiency  Anode efficiency @f$\eta_a \in (0, 1)@f$.
+ * @return                  Discharge voltage [V].
+ * @throws std::invalid_argument on invalid inputs.
+ */
+[[nodiscard]] inline double discharge_voltage_for_isp(
+    double isp,
+    double anode_efficiency)
+{
+    using namespace prop_constants;
+
+    if (!std::isfinite(isp) || isp <= 0.0)
+        throw std::invalid_argument("Specific impulse must be finite and positive.");
+    if (!std::isfinite(anode_efficiency) || anode_efficiency <= 0.0 || anode_efficiency >= 1.0)
+        throw std::invalid_argument("Anode efficiency must be in (0, 1).");
+
+    const double ve = isp * constants::G0;
+    return M_XE * ve * ve / (2.0 * anode_efficiency * E_CHARGE);
+}
+
+
+/**
  * @brief Propellant mass from the Tsiolkovsky rocket equation.
  *
  * @f[

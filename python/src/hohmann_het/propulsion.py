@@ -147,6 +147,49 @@ def compute_het_state(
     )
 
 
+def discharge_voltage_for_isp(
+    isp: u.Quantity | float,
+    anode_efficiency: float,
+) -> u.Quantity:
+    r"""Discharge voltage that gives a target specific impulse.
+
+    Inverse of the exhaust-velocity relation in :func:`compute_het_state`:
+
+    .. math::
+        V_d = \frac{m_{\rm Xe} \left(g_0 I_{sp}\right)^2}{2 \eta_a e}
+
+    Parameters
+    ----------
+    isp : astropy.units.Quantity or float
+        Target specific impulse [s]. If plain ``float``, assumed s.
+    anode_efficiency : float
+        Anode efficiency :math:`\eta_a \in (0, 1)`.
+
+    Returns
+    -------
+    u.Quantity
+        Discharge voltage [V].
+
+    Raises
+    ------
+    ValueError
+        If ``isp`` is non-positive or non-finite, or the efficiency is
+        outside (0, 1).
+    """
+    if not isinstance(isp, u.Quantity):
+        isp = float(isp) * u.s
+    isp_s = float(isp.to(u.s).value)
+    eta_a = float(anode_efficiency)
+
+    if not math.isfinite(isp_s) or isp_s <= 0.0:
+        raise ValueError("Specific impulse must be finite and positive.")
+    if not math.isfinite(eta_a) or not (0.0 < eta_a < 1.0):
+        raise ValueError("Anode efficiency must be in (0, 1).")
+
+    ve = isp_s * float(G0.value)                             # m/s
+    return M_XE * ve * ve / (2.0 * eta_a * E_CHARGE) * u.V
+
+
 def propellant_mass(
     m_initial: u.Quantity | float,
     delta_v: u.Quantity | float,

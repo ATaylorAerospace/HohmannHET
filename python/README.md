@@ -11,8 +11,8 @@ ports to within a floating point tolerance of `1e-6`.
 
 ## 📦 Modules
 
-- **dynamics**: Keplerian Hohmann transfer, circular velocity, orbital period
-- **propulsion**: HET operating point, Tsiolkovsky propellant budget, burn time
+- **dynamics**: Keplerian Hohmann transfer with optional apogee plane change, low-thrust spiral delta-V, circular velocity, orbital period
+- **propulsion**: HET operating point, voltage for a target Isp, Tsiolkovsky propellant budget, burn time
 - **optimization**: Golden-section solver for the propellant-mass / burn-time trade-off
 
 ## 🚀 Install

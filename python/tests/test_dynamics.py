@@ -16,6 +16,7 @@ from hohmann_het.dynamics import (
     circular_velocity,
     compute_hohmann,
     orbital_period,
+    spiral_delta_v,
 )
 
 # ---------------------------------------------------------------------------
@@ -299,3 +300,72 @@ class TestGoldenReferenceValues:
     def test_golden_a_transfer(self):
         r = compute_hohmann(400.0, 35786.0)
         assert abs(r.a_transfer.value - 24471.137) < 1e-6
+
+
+class TestPlaneChangeAndSpiral:
+    """Low-thrust spiral (Edelbaum) and Hohmann with an apogee plane change.
+
+    Golden literals are shared verbatim with the C++ and MATLAB suites.
+    """
+
+    def test_zero_plane_change_matches_coplanar(self):
+        from hohmann_het import compute_hohmann as ch
+        a = ch(400.0, 35786.0)
+        b = ch(400.0, 35786.0, 0.0)
+        assert a.dv_departure == b.dv_departure
+        assert a.dv_arrival == b.dv_arrival
+
+    def test_golden_hohmann_plane_change(self):
+        r = compute_hohmann(400.0, 35786.0, 28.5)
+        assert abs(r.dv_departure.value - 2.3974725168152418) < 1e-6
+        assert abs(r.dv_arrival.value - 1.824062866543534) < 1e-6
+        assert abs(r.total_dv.value - 4.221535383358775) < 1e-6
+
+    def test_plane_change_applied_at_higher_orbit_on_descent(self):
+        r = compute_hohmann(35786.0, 400.0, 28.5)
+        assert abs(r.dv_departure.value - (-1.824062866543534)) < 1e-6
+        assert abs(r.dv_arrival.value - (-2.3974725168152418)) < 1e-6
+
+    def test_pure_plane_change_same_altitude(self):
+        r = compute_hohmann(400.0, 400.0, 60.0)
+        vc = circular_velocity(R_EARTH.value + 400.0).value
+        assert abs(r.total_dv.value - 2.0 * vc * math.sin(math.radians(30.0))) < 1e-6
+
+    def test_hohmann_plane_change_accepts_quantity(self):
+        a = compute_hohmann(400.0, 35786.0, 28.5)
+        b = compute_hohmann(400.0, 35786.0, math.radians(28.5) * u.rad)
+        assert abs(a.total_dv.value - b.total_dv.value) < 1e-9
+
+    def test_hohmann_invalid_plane_change(self):
+        for bad in (-1.0, 181.0, float("nan")):
+            with pytest.raises(ValueError):
+                compute_hohmann(400.0, 35786.0, bad)
+
+    def test_golden_spiral_coplanar(self):
+        assert abs(spiral_delta_v(400.0, 35786.0).value - 4.593896886396704) < 1e-6
+        assert abs(spiral_delta_v(400.0, 85000.0).value - 5.579994414916758) < 1e-6
+
+    def test_spiral_coplanar_is_circular_speed_difference(self):
+        v1 = circular_velocity(R_EARTH.value + 400.0).value
+        v2 = circular_velocity(R_EARTH.value + 35786.0).value
+        assert abs(spiral_delta_v(400.0, 35786.0).value - (v1 - v2)) < 1e-12
+
+    def test_golden_spiral_plane_change(self):
+        assert abs(spiral_delta_v(400.0, 35786.0, 28.5).value - 5.897522252616661) < 1e-6
+
+    def test_spiral_symmetric_and_units(self):
+        up = spiral_delta_v(400.0 * u.km, 35786.0 * u.km, 28.5 * u.deg)
+        down = spiral_delta_v(35786.0, 400.0, 28.5)
+        assert up.unit == u.km / u.s
+        assert abs(up.value - down.value) < 1e-12
+
+    def test_spiral_exceeds_hohmann(self):
+        assert spiral_delta_v(400.0, 35786.0).value > compute_hohmann(400.0, 35786.0).total_dv.value
+
+    def test_spiral_invalid_inputs(self):
+        with pytest.raises(ValueError):
+            spiral_delta_v(-400.0, 35786.0)
+        with pytest.raises(ValueError):
+            spiral_delta_v(400.0, 35786.0, 120.0)
+        with pytest.raises(ValueError):
+            spiral_delta_v(400.0, 35786.0, -1.0)

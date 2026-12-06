@@ -22,6 +22,7 @@ All three implementations share one unit convention:
 - Orbit / transfer velocities returned by `dynamics`: km/s
 - delta-V arguments to `propulsion` and `optimization` functions
   (`propellant_mass`, `burn_time`, `optimize_isp`): m/s
+- Plane change: degrees
 - Specific impulse: s; thrust: N; mass: kg; mass flow: kg/s
 
 In Python an `astropy.units.Quantity` is auto-converted; a plain `float` is

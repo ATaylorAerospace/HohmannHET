@@ -213,6 +213,17 @@ classdef TestPropulsion < matlab.unittest.TestCase
             tc.verifyEqual(mp, 228.53793545929346, 'AbsTol', 1e-6);
         end
 
+        function testVoltageRoundTripWithHetState(tc)
+            s = hohmann_het.Propulsion.compute_het_state(300.0, 1350.0, 0.50);
+            vd = hohmann_het.Propulsion.discharge_voltage_for_isp(s.isp, 0.50);
+            tc.verifyEqual(vd, 300.0, 'AbsTol', 1e-9);
+        end
+
+        function testGoldenDischargeVoltage(tc)
+            vd = hohmann_het.Propulsion.discharge_voltage_for_isp(1607.2344586226518, 0.62);
+            tc.verifyEqual(vd, 272.62044366167305, 'AbsTol', 1e-6);
+        end
+
     end
 
 end
