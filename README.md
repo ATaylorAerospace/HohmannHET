@@ -63,8 +63,8 @@ HohmannHET/
 │   ├── src/
 │   │   └── hohmann_het/
 │   │       ├── __init__.py
-│   │       ├── dynamics.py         # Hohmann transfer, circular velocity, TOF
-│   │       ├── propulsion.py       # HET operating point, Tsiolkovsky equation
+│   │       ├── dynamics.py         # Hohmann transfer, plane change, spiral delta-V, TOF
+│   │       ├── propulsion.py       # HET operating point, voltage for Isp, Tsiolkovsky
 │   │       ├── optimization.py     # Golden-section Isp optimizer
 │   │       └── py.typed            # PEP 561 marker for inline type support
 │   └── tests/
@@ -75,9 +75,9 @@ HohmannHET/
 │
 ├── matlab/
 │   ├── +hohmann_het/
-│   │   ├── Dynamics.m              # Static-method class with arguments blocks
-│   │   ├── Propulsion.m
-│   │   └── Optimization.m
+│   │   ├── Dynamics.m              # Hohmann transfer, plane change, spiral delta-V
+│   │   ├── Propulsion.m            # HET operating point, voltage for Isp, burn time
+│   │   └── Optimization.m          # Golden-section Isp optimizer
 │   └── tests/
 │       ├── TestDynamics.m          # matlab.unittest TestCase
 │       ├── TestPropulsion.m
@@ -87,9 +87,9 @@ HohmannHET/
 │   ├── CMakeLists.txt              # C++20, header-only library + GTest suite
 │   ├── include/
 │   │   └── hohmann_het/
-│   │       ├── dynamics.hpp        # Doxygen-annotated header-only implementation
-│   │       ├── propulsion.hpp
-│   │       └── optimization.hpp
+│   │       ├── dynamics.hpp        # Hohmann transfer, plane change, spiral delta-V
+│   │       ├── propulsion.hpp      # HET operating point, voltage for Isp, burn time
+│   │       └── optimization.hpp    # Golden-section Isp optimizer
 │   └── tests/
 │       ├── CMakeLists.txt
 │       ├── test_dynamics.cpp
@@ -216,6 +216,17 @@ fprintf('Isp      = %.1f s\n', state.isp);
 % Optimize Isp
 opt = hohmann_het.Optimization.min_propellant_transfer(400, 35786, 1000, 5000, 0.55);
 fprintf('Opt Isp  = %.1f s\n', opt.optimal_isp);
+
+% Low-thrust spiral delta-V (Edelbaum), with and without a plane change
+fprintf('Spiral dv           = %.4f km/s\n', hohmann_het.Dynamics.spiral_delta_v(400, 35786));
+fprintf('Spiral dv, 28.5 deg = %.4f km/s\n', hohmann_het.Dynamics.spiral_delta_v(400, 35786, 28.5));
+
+% Two-burn transfer with a 28.5 deg plane change at apogee
+pc = hohmann_het.Dynamics.compute_hohmann(400, 35786, 28.5);
+fprintf('Two-burn dv, 28.5 deg = %.4f km/s\n', pc.total_dv);
+
+% Discharge voltage needed for a target Isp
+fprintf('Voltage for 2000 s  = %.1f V\n', hohmann_het.Propulsion.discharge_voltage_for_isp(2000, 0.55));
 ```
 
 **Run MATLAB tests:**
@@ -275,6 +286,16 @@ using namespace hohmann_het;
 auto transfer = compute_hohmann(400.0, 35786.0);
 auto het      = compute_het_state(300.0, 1350.0, 0.50);
 auto opt      = min_propellant_transfer(400.0, 35786.0, 1000.0, 5000.0, 0.55);
+
+// Low-thrust spiral delta-V (Edelbaum), with and without a plane change [km/s]
+double dv_spiral    = spiral_delta_v(400.0, 35786.0);
+double dv_spiral_pc = spiral_delta_v(400.0, 35786.0, 28.5);
+
+// Two-burn transfer with a 28.5 deg plane change at apogee
+auto transfer_pc = compute_hohmann(400.0, 35786.0, 28.5);
+
+// Discharge voltage needed for a target Isp [V]
+double v_d = discharge_voltage_for_isp(2000.0, 0.55);
 ```
 
 ---
