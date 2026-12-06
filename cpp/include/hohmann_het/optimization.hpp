@@ -117,8 +117,13 @@ double golden_section_minimize(F func, double a, double b, double tol = 1e-9)
  * Propellant mass (Tsiolkovsky):
  * @f[ m_p = m_0 \left(1 - e^{-\Delta v / (g_0 I_{sp})}\right) @f]
  *
- * Power-limited burn time:
- * @f[ T_b = \frac{m_0 \,\Delta v \, v_e}{2 \eta_a P_d}, \quad v_e = g_0 I_{sp} @f]
+ * Power-limited burn time (constant thrust, propellant mass divided by the
+ * mass flow @f$\dot{m} = 2 \eta_a P_d / v_e^2@f$; identical to burn_time()):
+ * @f[ T_b = \frac{m_p \, v_e^2}{2 \eta_a P_d}
+ *         = \frac{m_0 \left(1 - e^{-\Delta v / v_e}\right) v_e^2}{2 \eta_a P_d},
+ *     \quad v_e = g_0 I_{sp} @f]
+ *
+ * @f$T_{\rm ref}@f$ is @f$T_b@f$ evaluated at @f$I_{sp,\min}@f$.
  *
  * Minimized via golden-section search over
  * @f$I_{sp} \in [I_{sp,\min},\ I_{sp,\max}]@f$.
@@ -154,13 +159,13 @@ double golden_section_minimize(F func, double a, double b, double tol = 1e-9)
 
     const double g0    = constants::G0;
     const double ve_ref = isp_min * g0;
-    const double T_ref  = m_initial * delta_v * ve_ref
+    const double T_ref  = m_initial * (1.0 - std::exp(-delta_v / ve_ref)) * ve_ref * ve_ref
                           / (2.0 * anode_efficiency * discharge_power);
 
     auto objective = [&](double isp_s) -> double {
         const double ve      = isp_s * g0;
         const double mp_frac = 1.0 - std::exp(-delta_v / ve);
-        const double t_burn  = m_initial * delta_v * ve
+        const double t_burn  = m_initial * mp_frac * ve * ve
                                / (2.0 * anode_efficiency * discharge_power);
         return mp_frac + lambda_weight * (t_burn / T_ref);
     };
@@ -168,7 +173,7 @@ double golden_section_minimize(F func, double a, double b, double tol = 1e-9)
     const double isp_opt = golden_section_minimize(objective, isp_min, isp_max);
     const double ve_opt  = isp_opt * g0;
     const double mp_opt  = m_initial * (1.0 - std::exp(-delta_v / ve_opt));
-    const double tb_opt  = m_initial * delta_v * ve_opt
+    const double tb_opt  = mp_opt * ve_opt * ve_opt
                            / (2.0 * anode_efficiency * discharge_power);
     const double J_opt   = objective(isp_opt);
 

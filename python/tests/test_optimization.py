@@ -144,6 +144,17 @@ class TestOptimizeIsp:
         with pytest.raises(ValueError):
             optimize_isp(float("nan"), DV, P, ETA)
 
+    def test_burn_time_consistency_with_propulsion(self):
+        """Reported burn time equals propulsion.burn_time at the optimum."""
+        from hohmann_het.propulsion import G0, burn_time
+
+        r = optimize_isp(M0, DV, P, ETA, lambda_weight=0.1)
+        ve = r.optimal_isp.value * G0.value
+        thrust = 2.0 * ETA * P / ve
+        mdot = thrust / ve
+        tb_check = burn_time(thrust, mdot, DV, M0)
+        assert abs(r.burn_time.value - tb_check.value) < TOL
+
 
 class TestMinPropellantTransfer:
     def test_end_to_end_leo_geo(self):
@@ -185,12 +196,12 @@ class TestOptimizationGolden:
 
     def test_golden_interior_optimal_isp(self):
         r = optimize_isp(1000.0, 3852.6, 5000.0, 0.55, 500.0, 5000.0, 0.1)
-        assert abs(r.optimal_isp.value - 1187.9261754441786) < 1e-6
+        assert abs(r.optimal_isp.value - 961.9927680356445) < 1e-6
 
     def test_golden_interior_propellant_mass(self):
         r = optimize_isp(1000.0, 3852.6, 5000.0, 0.55, 500.0, 5000.0, 0.1)
-        assert abs(r.propellant_mass.value - 281.5845876650631) < 1e-6
+        assert abs(r.propellant_mass.value - 335.2718729407377) < 1e-6
 
     def test_golden_interior_objective(self):
         r = optimize_isp(1000.0, 3852.6, 5000.0, 0.55, 500.0, 5000.0, 0.1)
-        assert abs(r.objective_value - 0.5191698227538988) < 1e-6
+        assert abs(r.objective_value - 0.5633262134268895) < 1e-6

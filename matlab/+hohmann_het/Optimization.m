@@ -93,9 +93,15 @@ classdef Optimization
         %
         %   m_p = m_0 * (1 - exp(-Delta_v / (g_0 * I_sp)))
         %
-        % Power-limited burn time:
+        % Power-limited burn time (constant thrust, propellant mass divided
+        % by the mass flow m_dot = 2 * eta_a * P_d / v_e^2; identical to
+        % Propulsion.burn_time):
         %
-        %   T_b = m_0 * Delta_v * v_e / (2 * eta_a * P_d),  v_e = g_0 * I_sp
+        %   T_b = m_p * v_e^2 / (2 * eta_a * P_d)
+        %       = m_0 * (1 - exp(-Delta_v / v_e)) * v_e^2 / (2 * eta_a * P_d),
+        %   v_e = g_0 * I_sp
+        %
+        % T_ref is T_b evaluated at isp_min.
         %
         % Minimized via golden-section search over I_sp in [isp_min, isp_max].
         %
@@ -138,18 +144,19 @@ classdef Optimization
 
             % Reference burn time at minimum Isp (for normalisation)
             ve_ref = isp_min * G0;
-            T_ref  = m0 * dv * ve_ref / (2.0 * eta_a * P);
+            T_ref  = m0 * (1.0 - exp(-dv / ve_ref)) * ve_ref * ve_ref / (2.0 * eta_a * P);
 
             obj = @(isp_s) ...
                 (1.0 - exp(-dv / (isp_s * G0))) + ...
-                lambda_weight * (m0 * dv * (isp_s * G0) / (2.0 * eta_a * P)) / T_ref;
+                lambda_weight * ((m0 * (1.0 - exp(-dv / (isp_s * G0))) ...
+                    * (isp_s * G0) * (isp_s * G0) / (2.0 * eta_a * P)) / T_ref);
 
             isp_opt = hohmann_het.Optimization.golden_section_minimize( ...
                 obj, isp_min, isp_max);
 
             ve_opt = isp_opt * G0;
             mp_opt = m0 * (1.0 - exp(-dv / ve_opt));
-            tb_opt = m0 * dv * ve_opt / (2.0 * eta_a * P);
+            tb_opt = mp_opt * ve_opt * ve_opt / (2.0 * eta_a * P);
             J_opt  = obj(isp_opt);
 
             result.optimal_isp     = isp_opt;

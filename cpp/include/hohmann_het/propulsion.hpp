@@ -30,8 +30,8 @@ namespace prop_constants {
 /// Elementary charge [C]
 inline constexpr double E_CHARGE = 1.602176634e-19;
 
-/// Xenon atom mass [kg]  (131.293 u, 1 u = 1.66053906660e-27 kg)
-inline constexpr double M_XE = 2.180174e-25;
+/// Xenon atom mass [kg]  (131.293 u, 1 u = 1.66053906892e-27 kg, CODATA 2022)
+inline constexpr double M_XE = 2.1801716e-25;
 
 } // namespace prop_constants
 
@@ -71,6 +71,15 @@ struct HETState {
  *
  * Mass flow rate:
  * @f[ \dot{m} = \frac{F}{v_e} @f]
+ *
+ * @par Model assumption
+ * The exhaust-velocity relation follows from the anode-efficiency definition
+ * @f$\eta_a = F^2 / (2 \dot{m} P_d)@f$ with @f$P_d = I_d V_d@f$ when the
+ * propellant flow equals the discharge current in mass units,
+ * @f$\dot{m} = I_d \, m_{\rm Xe} / e@f$. The returned mass flow therefore
+ * always equals @f$P_d \, m_{\rm Xe} / (e V_d)@f$. Real thrusters depart
+ * from this idealization, so treat the result as a first-order operating
+ * point rather than a thruster-specific prediction.
  *
  * @param discharge_voltage  Anode discharge voltage [V]. Must be positive.
  * @param discharge_power    Input discharge power [W]. Must be positive.

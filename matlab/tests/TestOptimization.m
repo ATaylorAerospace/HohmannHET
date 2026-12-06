@@ -84,6 +84,17 @@ classdef TestOptimization < matlab.unittest.TestCase
             tc.verifyTrue(isfinite(r.objective_value));
         end
 
+        function testBurnTimeConsistencyWithPropulsion(tc)
+        % Reported burn time equals Propulsion.burn_time at the optimum.
+            r = hohmann_het.Optimization.optimize_isp( ...
+                tc.M0, tc.DV, tc.P, tc.ETA, 500, 5000, 0.1);
+            ve     = r.optimal_isp * 9.80665;
+            thrust = 2.0 * tc.ETA * tc.P / ve;
+            mdot   = thrust / ve;
+            tb_check = hohmann_het.Propulsion.burn_time(thrust, mdot, tc.DV, tc.M0);
+            tc.verifyEqual(r.burn_time, tb_check, 'AbsTol', tc.TOL);
+        end
+
         function testHigherLambdaLowersIsp(tc)
         % Heavier burn-time penalty pushes optimizer toward lower Isp.
             r_low  = hohmann_het.Optimization.optimize_isp( ...
@@ -167,9 +178,9 @@ classdef TestOptimization < matlab.unittest.TestCase
         function testGoldenInteriorOptimum(tc)
             r = hohmann_het.Optimization.optimize_isp( ...
                 tc.M0, tc.DV, tc.P, tc.ETA, 500.0, 5000.0, 0.1);
-            tc.verifyEqual(r.optimal_isp,     1187.9261754441786, 'AbsTol', 1e-4);
-            tc.verifyEqual(r.propellant_mass, 281.5845876650631,  'AbsTol', 1e-4);
-            tc.verifyEqual(r.objective_value, 0.5191698227538988, 'AbsTol', 1e-6);
+            tc.verifyEqual(r.optimal_isp,     961.9927680356445, 'AbsTol', 1e-4);
+            tc.verifyEqual(r.propellant_mass, 335.2718729407377,  'AbsTol', 1e-4);
+            tc.verifyEqual(r.objective_value, 0.5633262134268895, 'AbsTol', 1e-6);
         end
 
     end
